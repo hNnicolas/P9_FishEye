@@ -26,3 +26,5 @@ out/
 
 # Coverage
 coverage/
+.vercel
+.env*
