@@ -52,20 +52,39 @@ Fisheye est une plateforme web permettant de découvrir des photographes et leur
 
 ## Technologies utilisées
 
-- **Frontend :** Next.js, React, TypeScript
-- **Styling :** TailwindCSS
-- **Backend :** Prisma + SQLite
-- **Autres :** Fetch API, gestion des routes API pour incrémentation des likes
+- **Frontend :** Next.js 15 (App Router), React 19, TypeScript
+- **Styling :** Tailwind CSS
+- **Backend :** Server Actions + Prisma + PostgreSQL
 
 ---
 
 ## Installation
 
-1. Cloner le projet :
+```bash
+git clone https://github.com/hNnicolas/P9_FishEye.git
+cd P9_FishEye/frontend
+npm install
+```
+
+Créer `frontend/.env.local` :
 
 ```bash
-git clone <https://github.com/hNnicolas/P9_FishEye/tree/main/frontend>
-cd frontend
-
-
+DATABASE_URL="postgresql://user:password@host:5432/fisheye"
+DATABASE_URL_UNPOOLED="postgresql://user:password@host:5432/fisheye"
 ```
+
+Puis initialiser la base et lancer le projet :
+
+```bash
+npm run db:migrate   # applique prisma/migrations
+npm run db:seed      # importe prisma/data/*.json (idempotent)
+npm run dev
+```
+
+---
+
+## Déploiement (Vercel)
+
+- **Root Directory** : `frontend`
+- **Variables d'environnement** : `DATABASE_URL` (connexion poolée) et `DATABASE_URL_UNPOOLED` (connexion directe, utilisée par les migrations)
+- Après le premier provisionnement de la base : `npm run db:migrate && npm run db:seed` avec les variables de production

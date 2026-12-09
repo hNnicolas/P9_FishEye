@@ -1,20 +1,43 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Media } from "../../types/media";
 import PhotographerGalleryWrapper from "../../../components/PhotographerGalleryWrapper";
 import ContactModalWrapper from "../../../components/ContactModalWrapper";
 import { getPhotographerWithMedias } from "@/actions/photographer-actions";
+import { getPhotographer } from "@/lib/prisma-db";
 
 type Props = { params: Promise<{ id: string }> };
 
+const parseId = (raw: string) => {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const photographer = id ? await getPhotographer(id) : null;
+  if (!photographer) return { title: "Photographe introuvable | Fisheye" };
+
+  const title = `${photographer.name} | Fisheye`;
+  const description = `${photographer.name}, photographe à ${photographer.city} (${photographer.country}) — ${photographer.tagline}`;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [`/images/${photographer.portrait}`],
+    },
+  };
+}
+
 export default async function PhotographerPage({ params }: Props) {
-  const resolvedParams = await params;
-  const id = parseInt(resolvedParams.id, 10);
+  const id = parseId((await params).id);
+  const data = id ? await getPhotographerWithMedias(id) : null;
 
-  const data = await getPhotographerWithMedias(id);
-
-  if (!data?.photographer)
-    return <p className="text-center mt-10">Photographer not found</p>;
+  if (!data) notFound();
 
   const { photographer, medias } = data;
 

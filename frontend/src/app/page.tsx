@@ -4,6 +4,8 @@ import PhotographerList from "@/components/PhotographerList";
 import { getAllPhotographers } from "@/lib/prisma-db";
 import { Photographer } from "@/app/types/photographer";
 
+export const revalidate = 3600;
+
 export default async function HomePage() {
   // Récupération des photographes depuis Prisma
   const photographers: Photographer[] = await getAllPhotographers();
