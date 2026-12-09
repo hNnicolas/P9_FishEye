@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Media } from "../../types/media";
-import PhotographerGalleryWrapper from "../../../components/PhotographerGalleryWrapper";
-import ContactModalWrapper from "../../../components/ContactModalWrapper";
-import { getPhotographerWithMedias } from "@/actions/photographer-actions";
-import { getPhotographer } from "@/lib/prisma-db";
+import { Media } from "@/app/types/media";
+import ContactModalWrapper from "@/components/ContactModalWrapper";
+import PhotographerGalleryWrapper from "@/components/PhotographerGalleryWrapper";
+import SiteLogo from "@/components/SiteLogo";
+import { getPhotographer, getPhotographerWithMedias } from "@/lib/prisma-db";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -35,102 +34,67 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PhotographerPage({ params }: Props) {
   const id = parseId((await params).id);
-  const data = id ? await getPhotographerWithMedias(id) : null;
+  const photographer = id ? await getPhotographerWithMedias(id) : null;
 
-  if (!data) notFound();
+  if (!photographer) notFound();
 
-  const { photographer, medias } = data;
-
-  const mediasForGallery: Media[] = medias.map((m) => ({
+  const medias: Media[] = photographer.medias.map((m) => ({
     id: m.id,
-    photographerId: m.photographerId,
     title: m.title,
-    image: m.image ?? undefined,
-    video: m.video ?? undefined,
     likes: m.likes,
     date: m.date,
+    image: m.image ?? undefined,
+    video: m.video ?? undefined,
   }));
 
-  const totalLikes = medias.reduce((sum, m) => sum + m.likes, 0);
-
   return (
-    <main className="max-w-6xl mx-auto p-4">
-      <header
-        className="flex items-center justify-between py-4 mb-8"
-        role="banner"
-      >
-        <Link
-          href="/"
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
-          aria-label="Retour à la page d’accueil"
-        >
-          <Image
-            src="/logo.png"
-            alt="Fisheye Homepage"
-            width={150}
-            height={50}
-            priority
-          />
-        </Link>
+    <>
+      <header className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
+        <SiteLogo />
       </header>
 
-      <section
-        className="flex flex-col md:flex-row items-center justify-between bg-[#FAFAFA] p-6 rounded-lg mb-8 h-[230px] md:h-auto"
-        role="region"
-        aria-labelledby={`photographer-${photographer.id}-title`}
-        tabIndex={0}
-      >
-        <div
-          className="text-center md:text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded p-2"
-          role="group"
-          aria-labelledby={`photographer-${photographer.id}-title`}
-          tabIndex={0}
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-28 sm:px-8">
+        <section
+          aria-labelledby="photographer-name"
+          className="mb-8 flex flex-col items-center gap-6 rounded-lg bg-[#FAFAFA] p-6 text-center md:flex-row md:justify-between md:text-left"
         >
-          <h1
-            id={`photographer-${photographer.id}-title`}
-            className="text-5xl text-[var(--color-title)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
-            tabIndex={0}
-          >
-            {photographer.name}
-          </h1>
+          <div className="md:flex-1">
+            <h1
+              id="photographer-name"
+              className="text-4xl text-(--color-title) sm:text-5xl"
+            >
+              {photographer.name}
+            </h1>
+            <p className="mt-3 text-xl text-(--color-primary)">
+              {photographer.city}, {photographer.country}
+            </p>
+            <p className="mt-4 text-neutral-600">{photographer.tagline}</p>
+          </div>
 
-          <p
-            className="text-[20px] text-[var(--color-primary)] mt-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
-            tabIndex={0}
-          >
-            {photographer.city}, {photographer.country}
-          </p>
+          <ContactModalWrapper photographerName={photographer.name} />
 
-          <p
-            className="mt-4 text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
-            tabIndex={0}
-          >
-            {photographer.tagline}
-          </p>
-        </div>
-
-        <ContactModalWrapper photographerName={photographer.name} />
-
-        <div
-          className="relative w-36 h-36 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded-full"
-          tabIndex={0}
-          aria-label={`Portrait de ${photographer.name}`}
-        >
           <Image
             src={`/images/${photographer.portrait}`}
             alt={`Portrait de ${photographer.name}`}
-            fill
-            className="rounded-full object-cover -ml-[8px]"
+            width={144}
+            height={144}
+            sizes="144px"
             priority
+            className="h-36 w-36 rounded-full object-cover md:ml-auto"
           />
-        </div>
-      </section>
+        </section>
 
-      <PhotographerGalleryWrapper
-        medias={mediasForGallery}
-        pricePerDay={photographer.price}
-        totalLikes={totalLikes}
-      />
-    </main>
+        {medias.length > 0 ? (
+          <PhotographerGalleryWrapper
+            medias={medias}
+            pricePerDay={photographer.price}
+          />
+        ) : (
+          <p className="text-center">
+            Ce photographe n&apos;a pas encore publié de média.
+          </p>
+        )}
+      </main>
+    </>
   );
 }

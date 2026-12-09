@@ -1,132 +1,103 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
 import Image from "next/image";
-
-type Media = {
-  id: number;
-  title: string;
-  image?: string;
-  video?: string;
-};
+import { Media, mediaSrc } from "@/app/types/media";
+import Modal from "./Modal";
 
 type Props = {
   medias: Media[];
-  originalMedias: Media[];
-  currentIndex: number;
+  index: number;
+  onIndexChange: (index: number) => void;
   onClose: () => void;
-  setCurrentIndex: (index: number) => void;
-  likesState: number[];
-  handleLike: (mediaId: number) => void;
 };
 
 export default function ModalCarousel({
   medias,
-  currentIndex,
+  index,
+  onIndexChange,
   onClose,
-  setCurrentIndex,
 }: Props) {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        setCurrentIndex((currentIndex + 1) % medias.length);
-      } else if (e.key === "ArrowLeft") {
-        setCurrentIndex((currentIndex - 1 + medias.length) % medias.length);
-      } else if (e.key === "Escape") {
-        onClose();
-      }
-    },
-    [currentIndex, medias.length, onClose, setCurrentIndex]
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
-
-  const media = medias[currentIndex];
+  const media = medias[index];
+  const count = medias.length;
+  const previous = () => onIndexChange((index - 1 + count) % count);
+  const next = () => onIndexChange((index + 1) % count);
 
   return (
-    <div
-      role="dialog"
-      aria-label="image closeup view"
-      aria-modal="true"
-      className="fixed inset-0 bg-white bg-opacity-50 flex items-start justify-center z-50 p-4 pt-20"
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy="lightbox-title"
+      className="h-dvh max-h-none w-dvw max-w-none bg-white"
+      onKeyDown={(e) => {
+        if (e.target instanceof HTMLVideoElement) return;
+        if (e.key === "ArrowLeft") previous();
+        if (e.key === "ArrowRight") next();
+      }}
     >
-      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-[85vw] max-h-[90vh] flex flex-col items-center p-4">
+      <div className="grid h-full grid-cols-[auto_1fr_auto] items-center gap-2 p-2 sm:gap-6 sm:p-6">
         <button
-          role="button"
-          aria-label="Close dialog"
-          onClick={onClose}
-          className="absolute top-2 right-2 w-8 h-8 z-50"
+          type="button"
+          onClick={previous}
+          aria-label="Média précédent"
+          className="rounded p-2"
         >
-          <Image
-            src="/icons/close_modal.png"
-            alt="Fermer la modale"
-            width={32}
-            height={32}
-          />
+          <Image src="/icons/arrow-left.png" alt="" width={32} height={32} />
         </button>
 
-        <div className="flex flex-col items-center w-full">
-          <div className="relative inline-block">
-            <button
-              role="link"
-              aria-label="Previous image"
-              onClick={() =>
-                setCurrentIndex(
-                  (currentIndex - 1 + medias.length) % medias.length
-                )
-              }
-              className="absolute left-[-50px] top-1/2 -translate-y-1/2 w-8 h-8 z-10"
-            >
-              <Image
-                src="/icons/arrow-left.png"
-                alt="Image précédente"
-                width={32}
-                height={32}
-              />
-            </button>
-
+        <figure className="flex h-full min-h-0 flex-col items-center justify-center">
+          <div className="relative min-h-0 w-full flex-1">
             {media.image ? (
               <Image
-                src={`/images/${media.image}`}
+                key={media.id}
+                src={mediaSrc(media)}
                 alt={media.title}
-                width={1050}
-                height={900}
-                className="rounded-[5px] object-contain max-h-[80vh] w-auto"
+                fill
+                sizes="90vw"
+                className="rounded-md object-contain"
               />
             ) : (
               <video
+                key={media.id}
+                src={mediaSrc(media)}
                 controls
-                src={`/videos/${media.video}`}
+                playsInline
                 aria-label={media.title}
-                className="rounded-[5px] object-contain max-h-[80vh] w-auto"
+                className="mx-auto h-full rounded-md object-contain"
               />
             )}
-
-            <button
-              role="link"
-              aria-label="Next image"
-              onClick={() =>
-                setCurrentIndex((currentIndex + 1) % medias.length)
-              }
-              className="absolute right-[-50px] top-1/2 -translate-y-1/2 w-8 h-8 z-10"
-            >
-              <Image
-                src="/icons/arrow-right.png"
-                alt="Image suivante"
-                width={32}
-                height={32}
-              />
-            </button>
-
-            <p className="mt-2 text-lg text-[var(--color-primary)] text-left">
-              {media.title}
-            </p>
           </div>
+          <figcaption
+            id="lightbox-title"
+            aria-live="polite"
+            className="mt-3 self-start text-2xl text-(--color-primary)"
+          >
+            {media.title}
+            <span className="sr-only">
+              {`, média ${index + 1} sur ${count}`}
+            </span>
+          </figcaption>
+        </figure>
+
+        <div className="flex h-full flex-col">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer la visionneuse"
+            autoFocus
+            className="self-end rounded p-2"
+          >
+            <Image src="/icons/close_modal.png" alt="" width={32} height={32} />
+          </button>
+          <button
+            type="button"
+            onClick={next}
+            aria-label="Média suivant"
+            className="my-auto rounded p-2"
+          >
+            <Image src="/icons/arrow-right.png" alt="" width={32} height={32} />
+          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

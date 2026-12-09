@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
@@ -13,11 +14,14 @@ if (process.env.NODE_ENV !== "production") {
 
 export const getAllPhotographers = () => prisma.photographer.findMany();
 
-export const getPhotographer = (id: number) =>
-  prisma.photographer.findUnique({ where: { id } });
+// Deduplicated per request: used by both generateMetadata and the page.
+export const getPhotographer = cache((id: number) =>
+  prisma.photographer.findUnique({ where: { id } })
+);
 
-export const getAllMediasForPhotographer = (photographerId: number) =>
-  prisma.media.findMany({ where: { photographerId } });
+export const getPhotographerWithMedias = cache((id: number) =>
+  prisma.photographer.findUnique({ where: { id }, include: { medias: true } })
+);
 
 export const incrementLikes = (mediaId: number) =>
   prisma.media.update({

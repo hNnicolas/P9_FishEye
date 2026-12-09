@@ -1,142 +1,124 @@
 "use client";
-import { useEffect, useState } from "react";
 
-type ContactModalProps = {
+import { useState, type FormEvent } from "react";
+import Modal from "./Modal";
+
+type Props = {
   isOpen: boolean;
   onClose: () => void;
   photographerName: string;
 };
 
-export default function ContactModal({
-  isOpen,
-  onClose,
-  photographerName,
-}: ContactModalProps) {
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+const FIELDS = [
+  { name: "firstName", label: "Prénom", type: "text", autoComplete: "given-name" },
+  { name: "lastName", label: "Nom", type: "text", autoComplete: "family-name" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email" },
+] as const;
 
-  // Fermer la modale avec la touche "Escape"
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleEsc);
-    return () => document.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
+const inputClass =
+  "w-full rounded-md border border-neutral-700 bg-white p-3 text-lg";
 
-  if (!isOpen) return null;
+export default function ContactModal({ isOpen, onClose, photographerName }: Props) {
+  const [sent, setSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault(); // Empêche le rechargement de la page
-    console.log("Prénom:", firstName);
-    console.log("Nom:", lastName);
-    console.log("Email:", email);
-    console.log("Message:", message);
-
-    // Réinitialise le formulaire
-    setFirstName("");
-    setLastName("");
-    setEmail("");
-    setMessage("");
-
-    // Ferme la modale
+  const handleClose = () => {
+    setSent(false);
     onClose();
   };
 
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    console.log(Object.fromEntries(new FormData(e.currentTarget)));
+    e.currentTarget.reset();
+    setSent(true);
+  };
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="contact-modal-title"
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy="contact-modal-title"
+      className="w-[calc(100%-2rem)] max-w-xl rounded-md bg-(--color-secondary) text-black"
     >
-      <div className="relative bg-[#D38A78] p-6 rounded-lg shadow-lg max-w-md w-full z-10">
-        {/* Header */}
-        <div className="flex justify-between items-start mb-6">
-          <h2 id="contact-modal-title" className="text-3xl leading-tight">
-            Contactez-moi <br /> {photographerName}
+      <div className="p-6 sm:p-8">
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <h2 id="contact-modal-title" className="text-3xl leading-tight sm:text-4xl">
+            Contactez-moi
+            <br />
+            {photographerName}
           </h2>
           <button
-            onClick={onClose}
-            className="hover:scale-110 transition"
-            aria-label="Fermer la modale"
+            type="button"
+            onClick={handleClose}
+            aria-label="Fermer le formulaire de contact"
+            className="rounded p-1"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="white"
-            >
+            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24">
               <path
                 d="M18 6L6 18M6 6l12 12"
-                stroke="white"
-                strokeWidth="2"
+                stroke="currentColor"
+                strokeWidth="2.5"
                 strokeLinecap="round"
               />
             </svg>
           </button>
         </div>
 
-        {/* Formulaire */}
-        <form className="flex flex-col space-y-4" onSubmit={handleSubmit}>
-          <label htmlFor="first-name" className="flex flex-col text-lg">
-            Prénom
-          </label>
-          <input
-            id="first-name"
-            type="text"
-            className="p-2 rounded-md bg-gray-100"
-            required
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
+        {sent ? (
+          <div role="status" className="space-y-6">
+            <p className="text-xl">
+              Merci, votre message a bien été envoyé à {photographerName}.
+            </p>
+            <button
+              type="button"
+              onClick={handleClose}
+              autoFocus
+              className="rounded-md bg-(--color-primary) px-6 py-3 text-lg font-bold text-white"
+            >
+              Fermer
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {FIELDS.map((field, index) => (
+              <div key={field.name} className="flex flex-col gap-1">
+                <label htmlFor={`contact-${field.name}`} className="text-xl">
+                  {field.label}
+                </label>
+                <input
+                  id={`contact-${field.name}`}
+                  name={field.name}
+                  type={field.type}
+                  autoComplete={field.autoComplete}
+                  autoFocus={index === 0}
+                  required
+                  className={inputClass}
+                />
+              </div>
+            ))}
 
-          <label htmlFor="last-name" className="flex flex-col text-lg">
-            Nom
-          </label>
-          <input
-            id="last-name"
-            type="text"
-            className="p-2 rounded-md bg-gray-100"
-            required
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-          />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="contact-message" className="text-xl">
+                Votre message
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                required
+                rows={4}
+                className={`${inputClass} resize-y`}
+              />
+            </div>
 
-          <label htmlFor="email" className="flex flex-col text-lg">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            className="p-2 rounded-md bg-gray-100"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <label htmlFor="message" className="flex flex-col text-lg">
-            Votre message
-          </label>
-          <textarea
-            id="message"
-            className="p-2 rounded-md bg-gray-100 h-32 resize-none"
-            required
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-
-          <button
-            type="submit"
-            className="bg-[#8B1E1E] text-white py-2 px-4 rounded-md w-32 hover:bg-red-900"
-          >
-            Envoyer
-          </button>
-        </form>
+            <button
+              type="submit"
+              className="mt-2 self-start rounded-md bg-(--color-primary) px-8 py-3 text-lg font-bold text-white hover:bg-[#6d1515]"
+            >
+              Envoyer
+            </button>
+          </form>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

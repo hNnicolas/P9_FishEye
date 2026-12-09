@@ -1,50 +1,36 @@
-"use client";
-
-import { Photographer } from "@/app/types/photographer";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
+import { Photographer } from "@/app/types/photographer";
 
 type Props = {
   photographer: Photographer;
-  isFirst: boolean;
+  priority?: boolean;
 };
 
-export default function CardPhotographer({ photographer }: Props) {
+export default function CardPhotographer({ photographer, priority }: Props) {
   return (
-    <article className="text-center mx-2 sm:mx-4 md:mx-6">
+    <article className="text-center">
       <Link
         href={`/photographer/${photographer.id}`}
-        className="inline-block text-center"
+        className="group inline-block rounded-lg p-2"
       >
-        <div className="relative mx-auto mb-2 w-48 h-48">
-          <Image
-            src={`/images/${photographer.portrait}`}
-            alt="Mimi Keel"
-            width={192}
-            height={192}
-            className="rounded-full object-cover w-48 h-48 relative z-20"
-            priority
-          />
-        </div>
-
-        <h2 className="text-2xl text-[var(--color-title)]">
-          {photographer.name}
-        </h2>
+        <Image
+          src={`/images/${photographer.portrait}`}
+          alt=""
+          width={192}
+          height={192}
+          sizes="192px"
+          priority={priority}
+          className="mx-auto mb-4 h-48 w-48 rounded-full object-cover shadow-md transition-transform group-hover:scale-105"
+        />
+        <h2 className="text-3xl text-(--color-title)">{photographer.name}</h2>
       </Link>
 
-      <p className="text-[var(--color-primary)]">
+      <p className="text-(--color-primary)">
         {photographer.city}, {photographer.country}
       </p>
-
-      <div className="relative inline-block w-full">
-        <p className="relative z-20 px-4 py-2 mt-[-8px] ml-[-8px] sm:mt-[-6px] sm:ml-[-6px]">
-          {photographer.tagline}
-        </p>
-      </div>
-
-      <p className="text-[var(--color-gray)] mt-[-10px]">
-        {photographer.price}€/jour
-      </p>
+      <p className="mt-1">{photographer.tagline}</p>
+      <p className="mt-1 text-(--color-gray)">{photographer.price}€/jour</p>
     </article>
   );
 }

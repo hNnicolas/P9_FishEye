@@ -3,20 +3,34 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --font-sans: "Geist Sans", Arial, Helvetica, sans-serif;
-  --font-mono: "Geist Mono", monospace;
+  --font-sans: var(--font-dm-sans), Arial, Helvetica, sans-serif;
   --color-primary: #901c1c;
   --color-secondary: #db8876;
   --color-title: #d3573c;
   --color-text: #000000;
-  --color-button: #901c1c;
-  --color-rank: #95fff9;
-  --color-input-bg: #ffffff;
-  --color-gray: #979797;
+  --color-gray: #757575;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
